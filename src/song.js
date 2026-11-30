@@ -123,7 +123,7 @@ export function legatoGroups(notes, gap = 0.06) {
  * @param {object} song canción finalizada
  * @param {{breath?: number, minNote?: number, commaNote?: number}} [opts] segundos
  */
-export function addBreaths(song, { breath = 0.2, minNote = 0.4, commaNote = 1.5 } = {}) {
+export function addBreaths(song, { breath = 0.4, minNote = 0.4, commaNote = 1.5 } = {}) {
   const notes = song.notes.map((n) => ({ ...n }));
   for (let i = 0; i < notes.length - 1; i++) {
     const n = notes[i];
@@ -138,7 +138,7 @@ export function addBreaths(song, { breath = 0.2, minNote = 0.4, commaNote = 1.5 
     const strong = /[.;:?!…»"]$/.test(text);
     const comma = /,$/.test(text) && dur >= commaNote;
     if (!(next.lineBreak || strong || comma)) continue;
-    n.end -= Math.min(breath, dur * 0.25);
+    n.end -= Math.min(breath, dur * 0.5);
   }
   return { ...song, notes };
 }

@@ -121,7 +121,7 @@ test('addBreaths deja un hueco al final de cada frase, sin tocar el resto ni el 
   const b = addBreaths(song);
   const cut = b.notes.map((n, i) => +(song.notes[i].end - n.end).toFixed(3));
   // «la,» (coma en nota larga) y «tal.» (fin de frase) se acortan; «tú,» (coma en nota corta) no
-  assert.deepEqual(cut, [0, 0.2, 0, 0.2, 0, 0, 0, 0]);
+  assert.deepEqual(cut, [0, 0.4, 0, 0.4, 0, 0, 0, 0]);
   assert.equal(song.notes[3].end - song.notes[3].start, 2); // el original queda igual
   assert.equal(b.notes.length, song.notes.length);
 });

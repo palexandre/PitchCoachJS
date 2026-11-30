@@ -121,10 +121,11 @@ export function legatoGroups(notes, gap = 0.06) {
  * la canción original no cambia (así se comparte y se edita tal cual).
  * Fin de frase: salto de línea de la letra, o sílaba acabada en . ; : ? ! (y en coma si la nota es larga).
  * @param {object} song canción finalizada
- * @param {{breath?: number, minNote?: number, commaNote?: number}} [opts] segundos
+ * @param {{breath?: number, minNote?: number, commaNote?: number}} [opts] segundos (breath 0 = sin huecos)
  */
 export function addBreaths(song, { breath = 0.4, minNote = 0.4, commaNote = 1.5 } = {}) {
   const notes = song.notes.map((n) => ({ ...n }));
+  if (!(breath > 0)) return { ...song, notes };
   for (let i = 0; i < notes.length - 1; i++) {
     const n = notes[i];
     const next = notes[i + 1];

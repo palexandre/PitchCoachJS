@@ -25,7 +25,7 @@ const DEFAULTS = {
   accompanimentVolume: 0.18,
   leadIn: 3,              // seconds of countdown before the first note
   streakStep: 2,          // seconds in tune per streak level
-  breaths: false,         // leave a short gap to breathe at the end of each phrase (see addBreaths)
+  breaths: 0,             // seconds of gap to breathe at the end of each phrase, 0 = none (see addBreaths)
 };
 
 export class PitchCoach extends Emitter {
@@ -58,7 +58,8 @@ export class PitchCoach extends Emitter {
   /** Loads a finalized song (from loadSong). */
   load(song) {
     this.stop();
-    if (this.options.breaths) song = addBreaths(song); // copia: la canción original no cambia
+    this._original = song;
+    song = addBreaths(song, { breath: this.options.breaths }); // copia: la canción original no cambia
     this.song = song;
     this.result = null;
     this._time = Math.min(0, (song.notes[0]?.start ?? 0) - this.options.leadIn);
@@ -192,7 +193,13 @@ export class PitchCoach extends Emitter {
       }
     }
     this._applyVolumes();
-    if (this.state === 'playing' && (speedChanged || 'transpose' in opts)) this._seekClock(now);
+    if ('breaths' in opts && this.song) {
+      // se recalculan los finales de nota sobre la misma copia, así marcador y puntuación siguen valiendo
+      const fresh = addBreaths(this._original, { breath: this.options.breaths });
+      this.song.notes.forEach((n, i) => (n.end = fresh.notes[i].end));
+      this.synth?.setSong(this.song);
+    }
+    if (this.state === 'playing' && (speedChanged || 'transpose' in opts || 'breaths' in opts)) this._seekClock(now);
     if (this.state !== 'playing') this._drawFrame(0);
   }
 

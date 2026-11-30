@@ -1,6 +1,6 @@
 export { PitchCoach } from './game.js';
 export { loadSong } from './load.js';
-export { finalizeSong, legatoGroups } from './song.js';
+export { finalizeSong, legatoGroups, addBreaths } from './song.js';
 export { PitchDetector, yin, openMicrophone } from './pitch-detector.js';
 export { checkFeedback, FeedbackGuard } from './feedback.js';
 export { Scorer, DIFFICULTIES } from './scorer.js';

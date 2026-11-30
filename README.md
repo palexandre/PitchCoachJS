@@ -183,6 +183,7 @@ await det.start();                              // micrófono; det.stop() para s
 | `parsePitch`, `midiToName`, `midiToFreq`, `freqToMidi` | utilidades de notas (`'Do#4'`, `'Mib3'`, `'C4'`, `'Bb2'`…) |
 | `parseMidi`, `midiToSong`, `ultrastarToSong`, `jsonToSong`, `finalizeSong` | lectores de formatos |
 | `readZip` | lee un ZIP (sin comprimir o deflate) sin dependencias: `[{ name, bytes }]` |
+| `addBreaths` | copia de la canción con un hueco para respirar al final de cada frase (opción `breaths` del juego) |
 | `classifyVoice`, `fitKey`, `comfortZone` | tipo de voz (bajo, barítono, tenor, contralto, mezzo, soprano) a partir de un rango, y tono automático de una canción para ese rango |
 | `Organ` | sonido de órgano sintetizado que mantiene cada nota hasta el final: `play(midi, { duration })`, `noteOn/noteOff` |
 | `Piano` | sonido de piano sintetizado (sin muestras), con la misma interfaz |

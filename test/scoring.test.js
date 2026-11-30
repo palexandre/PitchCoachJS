@@ -114,3 +114,14 @@ test('FeedbackGuard distingue la guía oída por el micrófono de una voz humana
   // voz muy afinada y casi sin vibrato: entra cada vez con un retraso distinto
   assert.equal(run((t) => 2 * Math.sin(t * 9), (i) => [0.05, 0.16, 0.09, 0.22, 0.04, 0.13][i]), false);
 });
+
+test('addBreaths deja un hueco al final de cada frase, sin tocar el resto ni el original', async () => {
+  const { addBreaths } = await import('../src/index.js');
+  const song = await loadSong({ bpm: 60, notes: [['C4', 1, '/Ho-'], ['D4', 1.5, 'la,'], ['E4', 1, 'que'], ['F4', 2, 'tal.'], ['G4', 1, '/Bien'], ['A4', 0.3, 'y'], ['B4', 1, 'tú,'], ['C5', 0.5, 'sí']] });
+  const b = addBreaths(song);
+  const cut = b.notes.map((n, i) => +(song.notes[i].end - n.end).toFixed(3));
+  // «la,» (coma en nota larga) y «tal.» (fin de frase) se acortan; «tú,» (coma en nota corta) no
+  assert.deepEqual(cut, [0, 0.2, 0, 0.2, 0, 0, 0, 0]);
+  assert.equal(song.notes[3].end - song.notes[3].start, 2); // el original queda igual
+  assert.equal(b.notes.length, song.notes.length);
+});

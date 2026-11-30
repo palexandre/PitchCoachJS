@@ -11,6 +11,7 @@ import { Emitter } from './emitter.js';
 import { PitchDetector } from './pitch-detector.js';
 import { Scorer, DIFFICULTIES } from './scorer.js';
 import { Synth, outputDelay } from './synth.js';
+import { addBreaths } from './song.js';
 import { Renderer } from './renderer.js';
 
 const DEFAULTS = {
@@ -24,6 +25,7 @@ const DEFAULTS = {
   accompanimentVolume: 0.18,
   leadIn: 3,              // seconds of countdown before the first note
   streakStep: 2,          // seconds in tune per streak level
+  breaths: false,         // leave a short gap to breathe at the end of each phrase (see addBreaths)
 };
 
 export class PitchCoach extends Emitter {
@@ -56,6 +58,7 @@ export class PitchCoach extends Emitter {
   /** Loads a finalized song (from loadSong). */
   load(song) {
     this.stop();
+    if (this.options.breaths) song = addBreaths(song); // copia: la canción original no cambia
     this.song = song;
     this.result = null;
     this._time = Math.min(0, (song.notes[0]?.start ?? 0) - this.options.leadIn);

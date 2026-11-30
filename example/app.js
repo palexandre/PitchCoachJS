@@ -52,7 +52,9 @@ let mode = 'mic';    // 'mic' | 'demo'
 let audioCtx = null;
 const audio = () => (audioCtx ??= new AudioContext());
 
-const game = new PitchCoach($('#stage'), { ...settings, hud: false, results: false, leadIn: 3 });
+// Huecos para respirar al final de cada frase. Para deshacerlo, pon BREATHS = false.
+const BREATHS = true;
+const game = new PitchCoach($('#stage'), { ...settings, hud: false, results: false, leadIn: 3, breaths: BREATHS });
 let returnTo = 'home'; // screen to go back to when leaving a game
 
 // =========================================================================

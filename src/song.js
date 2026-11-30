@@ -114,3 +114,31 @@ export function legatoGroups(notes, gap = 0.06) {
   }
   return out;
 }
+
+/**
+ * Huecos para respirar: acorta un poco la última nota de cada frase cuando la siguiente empieza
+ * pegada, como hace cualquier cantante aunque la partitura no lo escriba. Devuelve una copia;
+ * la canción original no cambia (así se comparte y se edita tal cual).
+ * Fin de frase: salto de línea de la letra, o sílaba acabada en . ; : ? ! (y en coma si la nota es larga).
+ * @param {object} song canción finalizada
+ * @param {{breath?: number, minNote?: number, commaNote?: number}} [opts] segundos
+ */
+export function addBreaths(song, { breath = 0.2, minNote = 0.4, commaNote = 1.5 } = {}) {
+  const notes = song.notes.map((n) => ({ ...n }));
+  for (let i = 0; i < notes.length - 1; i++) {
+    const n = notes[i];
+    const next = notes[i + 1];
+    if (next.start - n.end > 0.05) continue; // ya hay un silencio
+    const dur = n.end - n.start;
+    if (dur < minNote) continue;
+    // la sílaba de esta nota (las «~» alargan la anterior)
+    let k = i;
+    while (k > 0 && notes[k].lyric === '~') k--;
+    const text = notes[k].lyric || '';
+    const strong = /[.;:?!…»"]$/.test(text);
+    const comma = /,$/.test(text) && dur >= commaNote;
+    if (!(next.lineBreak || strong || comma)) continue;
+    n.end -= Math.min(breath, dur * 0.25);
+  }
+  return { ...song, notes };
+}

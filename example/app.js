@@ -1031,9 +1031,9 @@ window.addEventListener('popstate', () => {
 let micStream = null;
 let audioAbort = null; // AbortController de la comprobación en curso
 let audioPrompt = null; // resuelve el aviso abierto
-let audioOk = null; // lo que funcionó con altavoz en esta sesión: { ec, guide }
+let audioOk = null; // si en esta sesión se eligió cantar sin guía: { guide: false }
 const guard = new FeedbackGuard();
-const deviceAudio = readJSON('audio', {}); // { ecWorks: true|false } aprendido en este dispositivo
+removeJSON('audio'); // versiones anteriores guardaban aquí si la cancelación de eco funcionaba
 
 
 function releaseMic() {
@@ -1075,26 +1075,26 @@ async function prepareAudio(song) {
     if (aborted) throw new DOMException('Comprobación cancelada', 'AbortError');
     return !leaking;
   };
-  const done = (kind, ec, guide = true) => {
-    if (kind !== 'headphones') audioOk = { ec, guide }; // con auriculares no se olvida lo elegido para el altavoz
+  const done = (kind, guide = true) => {
+    if (!guide) audioOk = { guide: false };
     showAudioMode(kind);
     return { stream: micStream, guide };
   };
 
-  // siempre primero sin cancelación: si no se capta el altavoz, auriculares y guía normal
-  if (await attempt(false)) return done('headphones', false);
-  // con altavoz: lo que ya funcionó, sin volver a preguntar
-  if (audioOk && !audioOk.guide) return done('noguide', false, false);
-  if ((audioOk?.ec || deviceAudio.ecWorks) && (await attempt(true))) return done('ec', true);
+  // sin guía elegido en esta sesión: no hace falta comprobar nada
+  if (audioOk && !audioOk.guide) {
+    releaseMic();
+    micStream = await openMicrophone({ echoCancellation: true });
+    return done('noguide', false);
+  }
+  // la cancelación de eco va siempre: con auriculares no estorba y con altavoz es lo que hace falta
+  if (await attempt(true)) return done('ec');
 
-  // el micrófono capta el altavoz: se pregunta
+  // aun con cancelación, el micrófono capta el altavoz: se pregunta
   return new Promise((resolve) => {
     const d = $('#audio-check');
     const err = $('#audio-error');
-    const ecBtn = d.querySelector('[data-choice="ec"]');
     err.hidden = true;
-    ecBtn.disabled = deviceAudio.ecWorks === false;
-    $('#ec-caption').hidden = !ecBtn.disabled;
     openDialog(d);
 
     const finish = (value) => {
@@ -1116,24 +1116,15 @@ async function prepareAudio(song) {
       if (choice === 'cancel') return finish(null);
       if (choice === 'noguide') {
         releaseMic();
-        micStream = await openMicrophone();
-        return finish(done('noguide', false, false));
+        micStream = await openMicrophone({ echoCancellation: true });
+        return finish(done('noguide', false));
       }
       btn.classList.add('busy');
       err.hidden = true;
-      const ok = await attempt(choice === 'ec');
+      const ok = await attempt(true);
       btn.classList.remove('busy');
-      if (choice === 'ec') {
-        deviceAudio.ecWorks = ok;
-        writeJSON('audio', deviceAudio);
-      }
-      if (ok) return finish(done(choice === 'ec' ? 'ec' : 'headphones', choice === 'ec'));
-      if (choice === 'ec') {
-        ecBtn.disabled = true;
-        $('#ec-caption').hidden = false;
-      } else {
-        err.hidden = false;
-      }
+      if (ok) return finish(done('headphones'));
+      err.hidden = false;
     };
     d.addEventListener('click', onClick);
     d.addEventListener('cancel', onCancel);
@@ -1142,33 +1133,24 @@ async function prepareAudio(song) {
 
 /** Qué se hace cuando suena por el altavoz, para Ajustes. */
 function syncSpeakerUI() {
-  const learned = audioOk || deviceAudio.ecWorks !== undefined;
-  $('#speaker-mode').textContent = audioOk && !audioOk.guide ? 'Sin guía'
-    : audioOk?.ec || deviceAudio.ecWorks ? 'Cancelación de eco' : 'Preguntar';
-  $('#speaker-reset').disabled = !learned;
+  $('#speaker-mode').textContent = audioOk && !audioOk.guide ? 'Sin guía en esta sesión' : 'Cancelación de eco';
 }
 
 function forgetSpeakerMode() {
   audioOk = null;
-  delete deviceAudio.ecWorks;
-  removeJSON('audio');
 }
 
 $('#speaker-reset').addEventListener('click', () => {
   forgetSpeakerMode();
   syncSpeakerUI();
-  toast('Se preguntará en la próxima canción');
+  toast('Se volverá a comprobar el audio en la próxima canción');
 });
 
 // Durante la partida: si la app se oye a sí misma, se para y se vuelve a preguntar.
 game.on('frame', (f) => mode === 'mic' && guard.frame(f));
 game.on('note', (e) => {
-  if (mode !== 'mic' || !audioOk?.guide || !guard.note(e)) return;
-  audioOk = null;
-  if (deviceAudio.ecWorks && $('#audio-mode').title === 'Cancelación de eco') {
-    deviceAudio.ecWorks = false;
-    writeJSON('audio', deviceAudio);
-  }
+  // con guía, siempre vigilado: si el micrófono oye la guía, se para y se vuelve a comprobar
+  if (mode !== 'mic' || !game.options.guideVolume || !guard.note(e)) return;
   game.pause();
   setTimeout(() => startGame('mic')); // fuera del fotograma en curso
 });

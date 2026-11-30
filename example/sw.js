@@ -3,7 +3,7 @@
 // no edites a mano el bloque entre los marcadores.
 
 // <precache>
-const VERSION = 'ef711b0ac3';
+const VERSION = '31b073b100';
 const PRECACHE = [
   './',
   './app.js',

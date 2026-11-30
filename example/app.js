@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS = {
   accompanimentVolume: 0.18,
   latency: 0.06,
   notation: 'solfege',
-  breath: 'normal', // huecos para respirar: no | corta | normal | larga
+  breath: 'larga', // huecos para respirar: no | corta | normal | larga
   voiceRange: null, // { low, high, speak } de la prueba de voz (MIDI)
   theme: 'claro',
 };
@@ -39,6 +39,8 @@ const DIFFICULTY_TEXT = {
 const FORMAT_TEXT = { midi: 'MIDI', ultrastar: 'UltraStar', json: 'JSON' };
 
 const settings = { ...DEFAULT_SETTINGS, ...readJSON('settings', {}) };
+// la respiración guardada sin haberla elegido (se guarda con cualquier otro ajuste) pasa al valor por defecto
+if (!settings.breathChosen) settings.breath = DEFAULT_SETTINGS.breath;
 // versiones anteriores tenían «original» e «invertido»
 settings.theme = settings.theme === 'original' || settings.theme === 'oscuro' ? 'oscuro' : 'claro';
 const perSong = readJSON('per-song', {}); // { id: { transpose, melody } }
@@ -55,7 +57,7 @@ const audio = () => (audioCtx ??= new AudioContext());
 
 // Huecos para respirar al final de cada frase, según Ajustes → Respiración
 const BREATH_SECONDS = { no: 0, corta: 0.2, normal: 0.4, larga: 0.6 };
-const breathOf = () => BREATH_SECONDS[settings.breath] ?? 0.4;
+const breathOf = () => BREATH_SECONDS[settings.breath] ?? BREATH_SECONDS.larga;
 const game = new PitchCoach($('#stage'), { ...settings, hud: false, results: false, leadIn: 3, breaths: breathOf() });
 let returnTo = 'home'; // screen to go back to when leaving a game
 
@@ -471,7 +473,7 @@ function renderChips() {
   const t = transposeOf(current);
   if (t) chips.push(`Tono ${t > 0 ? '+' : ''}${t}`);
   if (!settings.guideVolume) chips.push('Sin guía');
-  if (settings.breath && settings.breath !== 'normal') chips.push({ no: 'Sin huecos', corta: 'Respiración corta', larga: 'Respiración larga' }[settings.breath]);
+  if (settings.breath !== DEFAULT_SETTINGS.breath) chips.push({ no: 'Sin huecos', corta: 'Respiración corta', normal: 'Respiración normal' }[settings.breath]);
   if (!settings.octaveTolerant) chips.push('Octava exacta');
   $('#sheet-chips').innerHTML = chips.map((c) => `<span class="chip">${c}</span>`).join('');
 }
@@ -804,7 +806,13 @@ function updateSetting(patch) {
   Object.assign(settings, patch);
   writeJSON('settings', settings);
   game.set(patch);
-  if ('breath' in patch) game.set({ breaths: breathOf() });
+  if ('breath' in patch) {
+    if (!settings.breathChosen) {
+      settings.breathChosen = true;
+      writeJSON('settings', settings);
+    }
+    game.set({ breaths: breathOf() });
+  }
   if ('voiceRange' in patch) {
     game.set({ transpose: keyOf(current) });
     if (current && $('#song-sheet').open) openSongSheetStats();
